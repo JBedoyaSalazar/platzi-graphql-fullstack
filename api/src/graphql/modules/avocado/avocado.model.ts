@@ -1,17 +1,8 @@
-import type { BaseModel } from '../base/base.model.js'
+import type { Avocado as PrismaAvocado, Attributes as PrismaAttributes } from '@prisma/client'
 
-export type Attributes = {
-  description: string | null
-  shape: string | null
-  hardiness: string | null
-  taste: string | null
-}
+export type Attributes = PrismaAttributes
 
-export type Avocado = BaseModel & {
-  name: string
-  sku: string
-  price: number
-  image: string
+export type Avocado = PrismaAvocado & {
   attributes: Attributes
 }
 
@@ -21,3 +12,4 @@ export type AvoCreateInput = Pick<Avocado, 'name' | 'price' | 'image'> & {
   hardiness?: string | null
   taste?: string | null
 }
+

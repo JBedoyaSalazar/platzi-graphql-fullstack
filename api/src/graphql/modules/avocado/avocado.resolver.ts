@@ -1,38 +1,28 @@
 import { createHash } from 'node:crypto'
 import { baseModelResolver } from '../base/base.resolver.js'
 import type { Avocado, AvoCreateInput } from './avocado.model.js'
+import { prisma } from '../../../prisma.js'
 
-const avos: Avocado[] = [
-  {
-    createdAt: new Date(),
-    updatedAt: null,
-    deletedAt: null,
-    name: 'Pijksd jkdskajda',
-    id: 'kjsdkadjsk',
-    sku: 'kjsdkadjskasd',
-    price: 1.23,
-    image: '/images/avo.png',
-    attributes: {
-      description: 'djshjdashdjksahdsakjhdjka jkhadjkasmhdasj kljsdkljadskljads',
-      shape: 'round',
-      hardiness: 'hard',
-      taste: 'sweet'
-    }
-  }
-]
-
-export function findAll(): Avocado[] {
-  return avos
+export async function findAll(): Promise<Avocado[]> {
+  return prisma.avocado.findMany({
+    include: { attributes: true }
+  })
 }
 
-export function findOne(
+export async function findOne(
   _parent: unknown,
   { id }: { id: string }
-): Avocado | null {
-  return avos.find((avocado) => avocado.id === id) || null
+): Promise<Avocado | null> {
+  return prisma.avocado.findUnique({
+    where: { id },
+    include: { attributes: true }
+  })
 }
 
-export const resolver: Record<keyof Avocado, (parent: Avocado) => unknown> = {
+export const resolver: Omit<
+  Record<keyof Avocado, (parent: Avocado) => unknown>,
+  'attributesId'
+> = {
   ...baseModelResolver,
   id: (parent) => parent.id,
   sku: (parent) => parent.sku,
@@ -40,6 +30,7 @@ export const resolver: Record<keyof Avocado, (parent: Avocado) => unknown> = {
   price: (parent) => parent.price,
   image: (parent) => parent.image,
   attributes: (parent) => ({
+    id: parent.attributes.id,
     description: parent.attributes.description,
     shape: parent.attributes.shape,
     hardiness: parent.attributes.hardiness,
@@ -47,36 +38,38 @@ export const resolver: Record<keyof Avocado, (parent: Avocado) => unknown> = {
   })
 }
 
-
-export function createAvo(
+export async function createAvo(
   _parent: unknown,
   {
     data,
   }: {
     data: AvoCreateInput
   }
-): Avocado {
-  const currentLength = avos.length
-  const newAvo: Avocado = {
-    id: String(currentLength + 1),
-    sku: createHash('sha256')
-      .update(data.name, 'utf-8')
-      .digest('base64')
-      .slice(-6),
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    deletedAt: null,
-    name: data.name,
-    price: data.price,
-    image: data.image,
-    attributes: {
-      description: data.description ?? null,
-      shape: data.shape ?? null,
-      hardiness: data.hardiness ?? null,
-      taste: data.taste ?? null
-    }
-  }
+): Promise<Avocado> {
+  const sku = createHash('sha256')
+    .update(data.name, 'utf-8')
+    .digest('base64')
+    .slice(-6)
 
-  avos.push(newAvo)
-  return newAvo
+  return prisma.avocado.create({
+    data: {
+      name: data.name,
+      sku,
+      price: data.price,
+      image: data.image,
+      attributes: {
+        create: {
+          description: data.description ?? null,
+          shape: data.shape ?? null,
+          hardiness: data.hardiness ?? null,
+          taste: data.taste ?? null
+        }
+      }
+    },
+    include: {
+      attributes: true
+    }
+  })
 }
+
+
