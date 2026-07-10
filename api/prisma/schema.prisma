@@ -1,0 +1,37 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Avocado {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  name  String
+  sku   String @unique
+  price Float
+  image String
+
+  attributes   Attributes @relation(fields: [attributesId], references: [id])
+  attributesId String @unique
+
+  @@map("avocados")
+}
+
+model Attributes {
+  id          String @id @default(cuid())
+
+  description String?
+  shape       String?
+  hardiness   String?
+  taste       String?
+
+  avocado Avocado?
+
+  @@map("attributes")
+}
